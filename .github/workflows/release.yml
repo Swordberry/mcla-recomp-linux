@@ -31,6 +31,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           INPUT_REF: ${{ inputs.upstream_ref }}
+        shell: bash
         run: |
           set -euo pipefail
           if [ -n "${INPUT_REF:-}" ]; then
@@ -61,6 +62,7 @@ jobs:
       DEBIAN_FRONTEND: noninteractive
     steps:
       - name: Base deps
+        shell: bash
         run: |
           apt-get update
           apt-get install -y --no-install-recommends \
@@ -99,6 +101,7 @@ jobs:
       - name: Checkout upstream source
         env:
           REF: ${{ needs.check.outputs.ref }}
+        shell: bash
         run: |
           set -euo pipefail
           git clone --filter=blob:none https://github.com/RenanQueiroz/mcla-recomp.git upstream
@@ -112,11 +115,13 @@ jobs:
           CXX: clang++-20
           CFLAGS: --gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/13
           CXXFLAGS: --gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/13
+        shell: bash
         run: |
           set -euo pipefail
           bash own/ci/build-game.sh upstream own /tmp/build
 
       - name: Assemble release
+        shell: bash
         run: |
           set -euo pipefail
           mkdir -p /tmp/stage /tmp/out
@@ -161,6 +166,7 @@ jobs:
           ls -lh /tmp/out
 
       - name: Verify manifest/binary floor
+        shell: bash
         run: |
           set -euo pipefail
           floor=$(objdump -T /tmp/build/mcla | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -1)
@@ -177,6 +183,7 @@ jobs:
           TAG: ${{ needs.check.outputs.tag }}
           REF: ${{ needs.check.outputs.ref }}
           SHA: ${{ needs.check.outputs.sha }}
+        shell: bash
         run: |
           set -euo pipefail
           notes="Native Linux build of RenanQueiroz/mcla-recomp ${TAG} (${SHA}).
