@@ -83,6 +83,8 @@
         "mcla_aspect_ratio": "auto",
         "mcla_display_gamma": "pc",
         "mcla_button_prompts": "auto",
+        "mcla_intro": "fast",
+        "mnk_mode": "true",
         "vulkan_allow_present_mode_immediate": "false",
         "vulkan_allow_present_mode_mailbox": "false"
       },
@@ -335,6 +337,29 @@
       ],
       "defaults": {
         "mcla_button_prompts": "auto"
+      }
+    },
+    {
+      "id": "keyboard",
+      "label": "Keyboard control",
+      "group": "Controls",
+      "help": "Play without a controller: Return is Start, Space is A, WASD steers. A connected pad keeps working either way.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "mnk_mode": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "mnk_mode": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "mnk_mode": "true"
       }
     }
   ],

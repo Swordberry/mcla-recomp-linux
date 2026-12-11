@@ -576,22 +576,28 @@ static void write_file(const char *path, const char *text) {
   fclose(f);
 }
 
-/* Builds before the keyboard default shipped left mnk_mode out, which made the
- * game ignore the keyboard and need a controller. Add it once; a player's own
- * mnk_mode line (true or false) is never changed. */
-static void ensure_mnk_default(const char *path) {
+/* Configs made before these defaults shipped left the keys out, which made the
+ * game ignore the keyboard and sit through the slow logo sequence. Add each
+ * key once; a player's own line (whatever its value) is never changed. */
+static void ensure_new_defaults(const char *path) {
   FILE *f = fopen(path, "rb");
   if (!f) return;
   char buf[1 << 15];
   size_t n = fread(buf, 1, sizeof(buf) - 1, f);
   fclose(f);
   buf[n] = 0;
-  if (strstr(buf, "mnk_mode")) return;
+  int add_mnk = strstr(buf, "mnk_mode") == NULL;
+  int add_intro = strstr(buf, "mcla_intro") == NULL;
+  if (!add_mnk && !add_intro) return;
   f = fopen(path, "ab");
   if (!f) return;
   if (n && buf[n - 1] != '\n') fputc('\n', f);
-  fputs("\n# Keyboard/mouse controller emulation, so the game plays without a pad.\n"
-        "mnk_mode = true\n", f);
+  if (add_intro)
+    fputs("\n# Play the start-up logos quickly so the title screen arrives sooner.\n"
+          "mcla_intro = \"fast\"\n", f);
+  if (add_mnk)
+    fputs("\n# Keyboard/mouse controller emulation, so the game plays without a pad.\n"
+          "mnk_mode = true\n", f);
   fclose(f);
 }
 
@@ -621,11 +627,12 @@ static void link_config(char *bin_dir, char *install, char *data_dir) {
                  "mcla_display_gamma = \"pc\"\nmcla_button_prompts = \"auto\"\n"
                  "vulkan_allow_present_mode_immediate = false\n"
                  "vulkan_allow_present_mode_mailbox = false\n"
+                 "\nmcla_intro = \"fast\"\n"
                  "\n# Keyboard/mouse controller emulation, so the game plays without a pad.\n"
                  "mnk_mode = true\n");
     }
   }
-  ensure_mnk_default(target);
+  ensure_new_defaults(target);
   struct stat a, b;
   if (stat(target, &a) == 0 && stat(link, &b) == 0 && a.st_dev == b.st_dev && a.st_ino == b.st_ino) {
     free(target);
