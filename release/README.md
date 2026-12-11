@@ -74,9 +74,10 @@ Xbox-compatible controllers (XInput-style) over SDL work at the same time.
 Connect the pad before starting for the right button prompts, or force
 Xbox/PlayStation prompts in the settings.
 
-The first launch can sit on a black screen for about 10-15 seconds while the
-game loads the city and compiles shaders. The default `mcla_intro = "fast"`
-skips through the start-up logos quickly, then the title screen appears.
+The first launch can sit on a black screen for about 10-20 seconds (a little
+longer while the shader cache is empty) as the game loads the city and compiles
+shaders. Wait for the title screen, then press **Return** (Start) or **Space**
+(A). The default `mcla_intro = "fast"` skips through the start-up logos quickly.
 
 ## Credits and licences
 
