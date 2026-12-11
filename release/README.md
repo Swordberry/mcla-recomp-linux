@@ -1,5 +1,7 @@
 # Midnight Club: Los Angeles — native Linux
 
+<a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+
 A native Linux build of the Xbox 360 game, made with the
 [ReXGlue](https://github.com/hasenfuss/rexglue-sdk) recompiler from
 [Renan Queiroz's mcla-recomp](https://github.com/RenanQueiroz/mcla-recomp).

@@ -1,5 +1,7 @@
 # Midnight Club: Los Angeles — native Linux (RecompLauncher)
 
+<a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+
 Linux release packaging for [RenanQueiroz/mcla-recomp](https://github.com/RenanQueiroz/mcla-recomp) (a fork of holdmysocks/mcla-recomp), built for [RecompLauncher](https://recomplauncher.com).
 
 This repo ships **code only**. The release does not contain any game data. When you install it in RecompLauncher, it copies the game files from your own Midnight Club: Los Angeles (Xbox 360) disc image.
