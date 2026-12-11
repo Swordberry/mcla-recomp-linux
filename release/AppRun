@@ -1,0 +1,10 @@
+#!/bin/sh
+# AppRun for the RecompLauncher AppImage. The launcher unpacks the image and
+# runs this from a plain folder, so read paths from this file's folder, never
+# from $APPIMAGE (which is not set there).
+set -eu
+HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+: "${MCLA_INSTALL_ROOT:=$HERE}"
+: "${MCLA_DATA_DIR:=$HERE/recompdata}"
+export MCLA_INSTALL_ROOT MCLA_DATA_DIR
+exec "$HERE/usr/bin/mcla" "$@"

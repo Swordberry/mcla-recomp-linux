@@ -1,0 +1,13 @@
+# Midnight Club: Los Angeles — Linux (native recomp)
+# Edited by RecompLauncher and the game's own settings menu.
+fullscreen = true
+vsync = true
+resolution_scale = 1
+mcla_fps = 60
+mcla_aspect_ratio = "auto"
+mcla_display_gamma = "pc"
+mcla_button_prompts = "auto"
+
+# This port presents through a compositor-friendly path on Linux (no tearing-only modes).
+vulkan_allow_present_mode_immediate = false
+vulkan_allow_present_mode_mailbox = false

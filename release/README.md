@@ -1,0 +1,79 @@
+# Midnight Club: Los Angeles — native Linux
+
+A native Linux build of the Xbox 360 game, made with the
+[ReXGlue](https://github.com/hasenfuss/rexglue-sdk) recompiler from
+[Renan Queiroz's mcla-recomp](https://github.com/RenanQueiroz/mcla-recomp).
+No emulator is involved: the recompiled code runs as an ordinary 64-bit Linux
+program.
+
+**No game data is included.** The setup copies the files from your own disc
+image into this folder. Keep and use only a copy you own.
+
+## What you need
+
+- A 64-bit x86 Linux PC, glibc 2.35 or newer (Ubuntu 22.04, Debian 12,
+  SteamOS 3 and newer all qualify).
+- A Vulkan 1.3 graphics card and driver.
+- Your own copy of **Midnight Club: Los Angeles** for Xbox 360, as a disc
+  image (`.iso`). The Complete Edition is the one this build is tuned for.
+- About 13 GB free while setting up (6.2 GB for the game files).
+
+## Setting up
+
+### With RecompLauncher
+
+Add the game from the catalog and press **Easy Setup**, then pick your disc
+image. The setup copies the 13 game files out of the image, reports its
+progress, and leaves the install ready to play.
+
+### By hand
+
+```sh
+tar xzf MidnightClubLA-Linux-x64.tar.gz -C ~/Games/MCLA
+cd ~/Games/MCLA
+./mcla --prepare --game=/path/to/Midnight\ Club\ LA.iso
+./mcla
+```
+
+The second command can be run again at any time; it starts the game. Data is
+found relative to the program, so the folder can be moved after setup.
+
+## Settings
+
+The game's own settings menu and RecompLauncher's settings both edit
+`mcla.toml` in this folder. Display options include fullscreen, a 720p to
+2160p render scale, 16:9 or 21:9, vsync, a 30/60/120/uncapped frame cap,
+sRGB or HDTV gamma, anisotropic filtering and Xbox or PlayStation prompts.
+
+Saves, caches and logs stay under the game's data folder (in RecompLauncher,
+the game's own data folder; by hand, `recompdata/` beside `mcla`).
+
+## Updating
+
+RecompLauncher updates the build when this project publishes a release. The
+release workflow rebuilds automatically when the original port publishes a
+new commit, so improvements to the recompiler and the port arrive here too.
+Updates replace the program files; the game files you extracted and your saves
+are kept.
+
+## Controls
+
+The game supports Xbox-compatible controllers (XInput-style) over SDL, plus
+keyboard control of the menus. Connect the pad before starting for the right
+button prompts, or force Xbox/PlayStation prompts in the settings.
+
+## Credits and licences
+
+- Recompilation toolkit: [ReXGlue SDK](https://github.com/hasenfuss/rexglue-sdk)
+  (MIT).
+- Port: [RenanQueiroz/mcla-recomp](https://github.com/RenanQueiroz/mcla-recomp),
+  following [holdmysocks/mcla-recomp](https://github.com/holdmysocks/mcla-recomp)
+  (GPL-3.0-or-later).
+- This Linux packaging is GPL-3.0-or-later. The source, including the build
+  scripts and the exact patches, is at
+  <https://github.com/Swordberry/mcla-recomp-linux>.
+- Midnight Club: Los Angeles is a trademark of Take-Two Interactive. This is
+  an unofficial fan project, not endorsed by or affiliated with Rockstar
+  Games or Take-Two.
+
+Third-party notices travel with this build in `THIRD-PARTY-NOTICES.md`.

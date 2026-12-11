@@ -1,0 +1,20 @@
+/work/mcla-recomp/generated/default/codegen.build.stamp: \
+  /work/mcla-recomp/config/audio_mixer.toml \
+  /work/mcla-recomp/config/car_shader_bind.toml \
+  /work/mcla-recomp/config/checkpoint_sweep.toml \
+  /work/mcla-recomp/config/code_referenced.toml \
+  /work/mcla-recomp/config/codegen_options.toml \
+  /work/mcla-recomp/config/data_referenced.toml \
+  /work/mcla-recomp/config/frame_timing.toml \
+  /work/mcla-recomp/config/mcla.toml \
+  /work/mcla-recomp/config/pad_probe.toml \
+  /work/mcla-recomp/config/perf_options.toml \
+  /work/mcla-recomp/config/poll_wait.toml \
+  /work/mcla-recomp/config/render_perf.toml \
+  /work/mcla-recomp/config/runtime_discovered.toml \
+  /work/mcla-recomp/config/settings_menu.toml \
+  /work/mcla-recomp/config/ui.toml \
+  /work/mcla-recomp/config/vehicle_telemetry.toml \
+  /work/mcla-recomp/config/vibration.toml \
+  /work/mcla-recomp/game/default.xex \
+  /work/mcla-recomp/mcla_manifest.toml

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Midnight Club: Los Angeles
+Comment=Native Linux recompilation of the 2008 Xbox 360 game
+Exec=mcla
+Icon=midnightclubla
+Categories=Game;
+Terminal=false

@@ -1,0 +1,8 @@
+/release/stage/
+/release/out/
+/release/tools/
+*.AppImage
+*.tar.gz
+*.tar.zst
+*.tar.xz
+SHA256SUMS

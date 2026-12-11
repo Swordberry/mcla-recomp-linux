@@ -1,0 +1,190 @@
+name: Build and release Linux
+
+on:
+  schedule:
+    - cron: '17 9 * * *'
+  workflow_dispatch:
+    inputs:
+      upstream_ref:
+        description: 'RenanQueiroz/mcla-recomp ref to build (tag or branch). Empty = latest release tag.'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-linux
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      ref: ${{ steps.pick.outputs.ref }}
+      tag: ${{ steps.pick.outputs.tag }}
+      sha: ${{ steps.pick.outputs.sha }}
+      already: ${{ steps.pick.outputs.already }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_REF: ${{ inputs.upstream_ref }}
+        run: |
+          set -euo pipefail
+          if [ -n "${INPUT_REF:-}" ]; then
+            ref="$INPUT_REF"
+            tag="$INPUT_REF"
+          else
+            ref=$(gh api repos/RenanQueiroz/mcla-recomp/releases/latest --jq .tag_name)
+            tag="$ref"
+          fi
+          sha=$(gh api "repos/RenanQueiroz/mcla-recomp/commits/$ref" --jq .sha)
+          already=false
+          if gh release view "$tag" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            already=true
+          fi
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "already=$already" >> "$GITHUB_OUTPUT"
+          echo "upstream ref=$ref sha=$sha already=$already"
+
+  build:
+    needs: check
+    if: needs.check.outputs.already != 'true'
+    runs-on: ubuntu-latest
+    container:
+      image: ubuntu:22.04
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Base deps
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates curl wget gnupg git git-lfs \
+            software-properties-common lsb-release \
+            build-essential cmake ninja-build python3 python3-venv \
+            unzip zip autoconf perl nasm yasm pkg-config file
+          add-apt-repository -y ppa:ubuntu-toolchain-r/test
+          apt-get update
+          apt-get install -y --no-install-recommends g++-13 libstdc++-13-dev
+          wget -qO- https://apt.kitware.com/keys/kitware-archive-latest.asc | gpg --dearmor -o /usr/share/keyrings/kitware-archive-keyring.gpg
+          echo "deb [signed-by=/usr/share/keyrings/kitware-archive-keyring.gpg] https://apt.kitware.com/ubuntu/ jammy main" > /etc/apt/sources.list.d/kitware.list
+          apt-get update
+          apt-get install -y --no-install-recommends cmake
+          wget -qO- https://apt.llvm.org/llvm.sh -O /tmp/llvm.sh
+          chmod +x /tmp/llvm.sh
+          /tmp/llvm.sh 20
+          apt-get install -y --no-install-recommends lld-20 clang-tools-20
+          ln -sf /usr/bin/clang-20 /usr/local/bin/clang
+          ln -sf /usr/bin/clang++-20 /usr/local/bin/clang++
+          ln -sf /usr/bin/ld.lld-20 /usr/local/bin/ld.lld
+          wget -q https://github.com/ninja-build/ninja/releases/download/v1.13.2/ninja-linux.zip -O /tmp/ninja.zip
+          unzip -o /tmp/ninja.zip -d /usr/local/bin
+          apt-get install -y --no-install-recommends \
+            libgtk-3-dev libwayland-dev libxkbcommon-dev libdecor-0-dev libpipewire-0.3-dev \
+            libvulkan-dev libasound2-dev libpulse-dev libx11-dev libxext-dev libxrandr-dev \
+            libxinerama-dev libxcursor-dev libxi-dev libxss-dev libxtst-dev \
+            libgl1-mesa-dev libegl1-mesa-dev libdbus-1-dev libibus-1.0-dev libudev-dev \
+            liburing-dev libthai-dev
+          rm -rf /var/lib/apt/lists/*
+
+      - uses: actions/checkout@v4
+        with:
+          path: own
+
+      - name: Checkout upstream source
+        env:
+          REF: ${{ needs.check.outputs.ref }}
+        run: |
+          set -euo pipefail
+          git clone --filter=blob:none https://github.com/RenanQueiroz/mcla-recomp.git upstream
+          cd upstream
+          git checkout "$REF"
+          git submodule update --init --recursive --depth 1
+
+      - name: Build game
+        env:
+          CC: clang-20
+          CXX: clang++-20
+          CFLAGS: --gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/13
+          CXXFLAGS: --gcc-install-dir=/usr/lib/gcc/x86_64-linux-gnu/13
+        run: |
+          set -euo pipefail
+          bash own/ci/build-game.sh upstream own /tmp/build
+
+      - name: Assemble release
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/stage /tmp/out
+          gcc -O2 -s -Wall -Wextra -o /tmp/stage/mcla own/release/src/mcla.c
+          cp /tmp/build/mcla /tmp/stage/mcla.bin
+          cp /tmp/build/librexruntime.so /tmp/stage/
+          cp /tmp/build/librexgpu-xenos.so /tmp/stage/
+          for lib in libstdc++.so.6 libgcc_s.so.1; do
+            [ -f "/tmp/build/$lib" ] && cp -a "/tmp/build/$lib" /tmp/stage/
+          done
+          cp own/release/mcla.toml /tmp/stage/mcla.toml.default
+          cp own/release/recomplauncher.json /tmp/stage/recomplauncher.json
+          cp own/release/README.md /tmp/stage/README.md
+          cp own/LICENSE /tmp/stage/LICENSE
+          cp own/THIRD-PARTY-NOTICES.md /tmp/stage/THIRD-PARTY-NOTICES.md
+          chmod +x /tmp/stage/mcla /tmp/stage/mcla.bin
+          (cd /tmp/stage && tar -czf /tmp/out/MidnightClubLA-Linux-x64.tar.gz .)
+
+          # AppImage
+          mkdir -p /tmp/appdir/usr/bin
+          cp /tmp/stage/mcla /tmp/appdir/usr/bin/mcla
+          cp /tmp/stage/mcla.bin /tmp/appdir/usr/bin/mcla.bin
+          cp /tmp/stage/librexruntime.so /tmp/appdir/usr/bin/
+          cp /tmp/stage/librexgpu-xenos.so /tmp/appdir/usr/bin/
+          for lib in libstdc++.so.6 libgcc_s.so.1; do
+            [ -f "/tmp/stage/$lib" ] && cp -a "/tmp/stage/$lib" /tmp/appdir/usr/bin/
+          done
+          cp /tmp/stage/mcla.toml.default /tmp/appdir/mcla.toml.default
+          cp /tmp/stage/recomplauncher.json /tmp/appdir/recomplauncher.json
+          cp /tmp/stage/README.md /tmp/appdir/README.md
+          cp /tmp/stage/LICENSE /tmp/appdir/LICENSE
+          cp /tmp/stage/THIRD-PARTY-NOTICES.md /tmp/appdir/THIRD-PARTY-NOTICES.md
+          cp own/release/AppRun /tmp/appdir/AppRun
+          cp own/release/midnightclubla.desktop /tmp/appdir/midnightclubla.desktop
+          cp own/media/icon.png /tmp/appdir/midnightclubla.png
+          cp /tmp/appdir/midnightclubla.png /tmp/appdir/.DirIcon
+          chmod +x /tmp/appdir/AppRun
+          curl -fL --retry 3 -o /tmp/appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x /tmp/appimagetool
+          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 /tmp/appimagetool /tmp/appdir /tmp/out/MidnightClubLA-Linux-x64.AppImage
+          (cd /tmp/out && sha256sum MidnightClubLA-Linux-x64.tar.gz MidnightClubLA-Linux-x64.AppImage > SHA256SUMS)
+          ls -lh /tmp/out
+
+      - name: Verify manifest/binary floor
+        run: |
+          set -euo pipefail
+          floor=$(objdump -T /tmp/build/mcla | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -1)
+          echo "glibc floor: $floor"
+          case "$floor" in
+            GLIBC_2.[0-9]|GLIBC_2.[0-2][0-9]|GLIBC_2.3[0-5]) ;;
+            *) echo "binary exceeds glibc 2.35 floor: $floor"; exit 1;;
+          esac
+          python3 -m json.tool /tmp/stage/recomplauncher.json >/dev/null
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.check.outputs.tag }}
+          REF: ${{ needs.check.outputs.ref }}
+          SHA: ${{ needs.check.outputs.sha }}
+        run: |
+          set -euo pipefail
+          notes="Native Linux build of RenanQueiroz/mcla-recomp ${TAG} (${SHA}).
+
+          This release ships code only (no game data). RecompLauncher copies the game files from the player's own Midnight Club: Los Angeles (Xbox 360) disc during setup.
+          
+          Upstream: https://github.com/RenanQueiroz/mcla-recomp/releases/tag/${TAG}"
+          gh release create "$TAG" /tmp/out/* \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "Midnight Club: Los Angeles (Linux) ${TAG}" \
+            --notes "$notes"

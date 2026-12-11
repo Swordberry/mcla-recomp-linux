@@ -1,0 +1,344 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Midnight Club: Los Angeles",
+  "repo": "Swordberry/mcla-recomp-linux",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your Midnight Club: Los Angeles disc (.iso)",
+      "help": "The Xbox 360 disc image. The game's files are copied out of it into this install; nothing is downloaded.",
+      "role": "game",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "iso"
+          ]
+        },
+        {
+          "type": "folder"
+        }
+      ],
+      "check": {
+        "xdvdfs": "default.xex",
+        "ids": [
+          "545407F8"
+        ]
+      }
+    }
+  ],
+  "start": {
+    "program": [
+      "MidnightClubLA-Linux-x64.AppImage",
+      "mcla"
+    ],
+    "env": {
+      "MCLA_INSTALL_ROOT": "{install}",
+      "MCLA_DATA_DIR": "{data}"
+    }
+  },
+  "prepare": {
+    "program": [
+      "MidnightClubLA-Linux-x64.AppImage",
+      "mcla"
+    ],
+    "args": [
+      "--prepare",
+      "--game={input:game}"
+    ],
+    "env": {
+      "MCLA_INSTALL_ROOT": "{install}",
+      "MCLA_DATA_DIR": "{data}"
+    },
+    "done": [
+      "{install}/game/default.xex"
+    ],
+    "keeps_copy": true
+  },
+  "folders": {
+    "game": [
+      {
+        "path": "{install}/game"
+      }
+    ]
+  },
+  "system": {
+    "linux": {
+      "glibc": "2.35",
+      "graphics": {
+        "vulkan": "1.3"
+      }
+    }
+  },
+  "config": [
+    {
+      "id": "main",
+      "format": "toml",
+      "new": {
+        "fullscreen": "true",
+        "vsync": "true",
+        "resolution_scale": "1",
+        "mcla_fps": "60",
+        "mcla_aspect_ratio": "auto",
+        "mcla_display_gamma": "pc",
+        "mcla_button_prompts": "auto",
+        "vulkan_allow_present_mode_immediate": "false",
+        "vulkan_allow_present_mode_mailbox": "false"
+      },
+      "ensure": {
+        "vulkan_allow_present_mode_immediate": "false",
+        "vulkan_allow_present_mode_mailbox": "false"
+      },
+      "file": [
+        {
+          "path": "{data}/mcla.toml"
+        }
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "id": "fullscreen",
+      "label": "Window mode",
+      "group": "Display",
+      "help": "Fullscreen uses your monitor's whole picture; windowed is handy for tinkering.",
+      "choices": [
+        {
+          "label": "Fullscreen",
+          "set": {
+            "fullscreen": "true"
+          }
+        },
+        {
+          "label": "Windowed",
+          "set": {
+            "fullscreen": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "fullscreen": "true"
+      }
+    },
+    {
+      "id": "resolution",
+      "label": "Resolution",
+      "group": "Display",
+      "help": "What the game draws at. 720p is the console's own picture.",
+      "choices": [
+        {
+          "label": "720p (native)",
+          "set": {
+            "resolution_scale": "1"
+          }
+        },
+        {
+          "label": "1440p",
+          "set": {
+            "resolution_scale": "2"
+          }
+        },
+        {
+          "label": "2160p",
+          "set": {
+            "resolution_scale": "3"
+          }
+        }
+      ],
+      "defaults": {
+        "resolution_scale": "1"
+      }
+    },
+    {
+      "id": "aspect",
+      "label": "Screen shape",
+      "group": "Display",
+      "help": "Automatic follows your monitor. 21:9 widens the picture for ultrawide screens.",
+      "choices": [
+        {
+          "label": "Automatic",
+          "set": {
+            "mcla_aspect_ratio": "auto"
+          }
+        },
+        {
+          "label": "16:9",
+          "set": {
+            "mcla_aspect_ratio": "16:9"
+          }
+        },
+        {
+          "label": "21:9",
+          "set": {
+            "mcla_aspect_ratio": "43:18"
+          }
+        }
+      ],
+      "defaults": {
+        "mcla_aspect_ratio": "auto"
+      }
+    },
+    {
+      "id": "vsync",
+      "label": "Vertical sync",
+      "group": "Display",
+      "help": "Keeps the picture from tearing. Off can cut input lag.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "vsync": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "vsync": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "vsync": "true"
+      }
+    },
+    {
+      "id": "fps",
+      "label": "Frame rate",
+      "group": "Display",
+      "help": "The picture's cap. 60 is smooth; uncapped follows your display.",
+      "choices": [
+        {
+          "label": "30",
+          "set": {
+            "mcla_fps": "30"
+          }
+        },
+        {
+          "label": "60",
+          "set": {
+            "mcla_fps": "60"
+          }
+        },
+        {
+          "label": "120",
+          "set": {
+            "mcla_fps": "120"
+          }
+        },
+        {
+          "label": "Uncapped",
+          "set": {
+            "mcla_fps": "0"
+          }
+        }
+      ],
+      "defaults": {
+        "mcla_fps": "60"
+      }
+    },
+    {
+      "id": "gamma",
+      "label": "Display gamma",
+      "group": "Graphics",
+      "help": "PC monitor matches sRGB; HDTV uses the console's brighter ramp.",
+      "choices": [
+        {
+          "label": "PC monitor",
+          "set": {
+            "mcla_display_gamma": "pc"
+          }
+        },
+        {
+          "label": "HDTV",
+          "set": {
+            "mcla_display_gamma": "tv"
+          }
+        }
+      ],
+      "defaults": {
+        "mcla_display_gamma": "pc"
+      }
+    },
+    {
+      "id": "aniso",
+      "label": "Anisotropic filtering",
+      "group": "Graphics",
+      "advanced": true,
+      "help": "Sharpens road markings and signs at an angle. 8x or 16x is a good pick.",
+      "choices": [
+        {
+          "label": "Game default",
+          "set": {
+            "anisotropic_override": "-1"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "anisotropic_override": "0"
+          }
+        },
+        {
+          "label": "2x",
+          "set": {
+            "anisotropic_override": "2"
+          }
+        },
+        {
+          "label": "4x",
+          "set": {
+            "anisotropic_override": "3"
+          }
+        },
+        {
+          "label": "8x",
+          "set": {
+            "anisotropic_override": "4"
+          }
+        },
+        {
+          "label": "16x",
+          "set": {
+            "anisotropic_override": "5"
+          }
+        }
+      ],
+      "defaults": {
+        "anisotropic_override": "-1"
+      }
+    },
+    {
+      "id": "prompts",
+      "label": "Button prompts",
+      "group": "Controls",
+      "help": "Match the pad in your hands, or let the connected controller decide.",
+      "choices": [
+        {
+          "label": "Automatic",
+          "set": {
+            "mcla_button_prompts": "auto"
+          }
+        },
+        {
+          "label": "Xbox",
+          "set": {
+            "mcla_button_prompts": "xbox"
+          }
+        },
+        {
+          "label": "PlayStation",
+          "set": {
+            "mcla_button_prompts": "playstation"
+          }
+        }
+      ],
+      "defaults": {
+        "mcla_button_prompts": "auto"
+      }
+    }
+  ],
+  "saves": [
+    "{data}"
+  ]
+}
