@@ -58,9 +58,24 @@ are kept.
 
 ## Controls
 
-The game supports Xbox-compatible controllers (XInput-style) over SDL, plus
-keyboard control of the menus. Connect the pad before starting for the right
-button prompts, or force Xbox/PlayStation prompts in the settings.
+Keyboard and mouse controller emulation is on by default (`mnk_mode = true`), so
+the game is playable without a controller:
+
+- **Return** or **X**: Start; **Space** or **;**: A; **Backspace** or **'**: B;
+  **L**: X; **P**: Y
+- **W A S D**: left stick; **arrow keys**: right stick
+- **Q** / **I** and **E** / **O**: left and right triggers; **1** / **3**:
+  bumpers
+- **Z** or **Tab**: Back; **F**: left stick press; **K**: right stick press
+- **Shift + arrow keys**: D-pad
+- Set `mnk_mouse = true` in `mcla.toml` to steer the right stick with the mouse.
+
+Xbox-compatible controllers (XInput-style) over SDL work at the same time.
+Connect the pad before starting for the right button prompts, or force
+Xbox/PlayStation prompts in the settings.
+
+The first launch can sit on a black screen for up to about 20 seconds while the
+game loads the city and compiles shaders; after that the title screen appears.
 
 ## Credits and licences
 

@@ -108,6 +108,10 @@ jobs:
           cd upstream
           git checkout "$REF"
           git submodule update --init --recursive --depth 1
+          # The game repository does not track the SDK; docs/building.md fetches
+          # the tag it was written against into third_party/rexglue-sdk.
+          rm -rf third_party/rexglue-sdk
+          git clone --recursive --branch v0.10.0 https://github.com/rexglue/rexglue-sdk.git third_party/rexglue-sdk
 
       - name: Build game
         env:
