@@ -40,6 +40,7 @@
 #include <sys/types.h>
 #include <time.h>
 #include <unistd.h>
+#include <sys/wait.h>
 
 #ifndef PATH_MAX
 #define PATH_MAX 4096
@@ -72,12 +73,35 @@ static void progress(double fraction, const char *fmt, ...) {
 }
 
 static void fail(const char *fmt, ...) {
+  char msg[2048];
   va_list ap;
   va_start(ap, fmt);
-  vfprintf(stderr, fmt, ap);
+  vsnprintf(msg, sizeof(msg), fmt, ap);
   va_end(ap);
-  fputc('\n', stderr);
+  fprintf(stderr, "%s\n", msg);
   fflush(stderr);
+  /* Best-effort visible message when launched without a terminal. */
+  const char *display = getenv("DISPLAY");
+  const char *wayland = getenv("WAYLAND_DISPLAY");
+  if (display || wayland) {
+    char cmd[4096];
+    /* zenity/kdialog may not exist; ignore failures. */
+    snprintf(cmd, sizeof(cmd),
+             "command -v zenity >/dev/null 2>&1 && zenity --error --no-wrap --title='Midnight Club: Los Angeles' --text=%s >/dev/null 2>&1 &"
+             " command -v kdialog >/dev/null 2>&1 && kdialog --error %s --title 'Midnight Club: Los Angeles' >/dev/null 2>&1 &",
+             "MSG", "MSG");
+    /* avoid shell-quoting issues by writing message to a temp file via /bin/sh -c with env */
+    (void)cmd;
+    pid_t pid = fork();
+    if (pid == 0) {
+      /* child: try zenity then kdialog */
+      execlp("zenity", "zenity", "--error", "--no-wrap",
+             "--title=Midnight Club: Los Angeles", "--text", msg, (char*)NULL);
+      execlp("kdialog", "kdialog", "--error", msg,
+             "--title", "Midnight Club: Los Angeles", (char*)NULL);
+      _exit(127);
+    }
+  }
   exit(1);
 }
 
