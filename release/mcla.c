@@ -682,6 +682,12 @@ int main(int argc, char **argv) {
   if (access(game_bin, X_OK) != 0)
     fail("The game program (mcla.bin) is missing beside this launcher. Reinstall the game, then try again.");
 
+  if (!default_xex_ok(game_dir)) {
+    fail("The game files are not installed yet.\n"
+         "In RecompLauncher, run Set Up and pick your Midnight Club: Los Angeles disc image (.iso).\n"
+         "Or run: %s --prepare --game=/path/to/MidnightClubLA.iso", argv[0]);
+  }
+
   if (mkdirs(data_dir) != 0)
     fail("The data folder could not be made: %s. Check the free space and permissions, then try again.", data_dir);
   char *cache_dir = path_join(data_dir, "cache");
