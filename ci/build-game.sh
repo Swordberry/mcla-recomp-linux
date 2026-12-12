@@ -81,7 +81,18 @@ BUILD="$ROOT/out/build/linux-amd64-release"
 
 say "copying the build to $OUT"
 mkdir -p "$OUT"
-cp -a "$BUILD/mcla" "$BUILD/librexruntime.so" "$BUILD/librexgpu-xenos.so" "$OUT/"
+cp -a "$BUILD/mcla" "$OUT/"
+# The runtime libraries are installed with the SDK. Some SDK builds also leave
+# a copy beside the game's binary, so look there first and fall back to $INST/lib.
+for lib in librexruntime.so librexgpu-xenos.so; do
+  for dir in "$BUILD" "$INST/lib"; do
+    if [ -f "$dir/$lib" ]; then
+      cp -a "$dir/$lib" "$OUT/"
+      break
+    fi
+  done
+  [ -f "$OUT/$lib" ] || { echo "no $lib in $BUILD or $INST/lib"; exit 1; }
+done
 
 # The player's PC may have an older libstdc++ than the one GCC 13 built
 # against. Ship the matching runtime and let the game's $ORIGIN rpath find it.
