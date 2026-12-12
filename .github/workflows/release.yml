@@ -81,6 +81,15 @@ jobs:
           chmod +x /tmp/llvm.sh
           /tmp/llvm.sh 20
           apt-get install -y --no-install-recommends lld-20 clang-tools-20
+          # The publish step calls gh; the container does not have it.
+          mkdir -p /etc/apt/keyrings
+          wget -qO- https://cli.github.com/packages/githubcli-archive-keyring.gpg \
+            | tee /etc/apt/keyrings/githubcli-archive-keyring.gpg >/dev/null
+          chmod go+r /etc/apt/keyrings/githubcli-archive-keyring.gpg
+          echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" \
+            > /etc/apt/sources.list.d/github-cli.list
+          apt-get update
+          apt-get install -y --no-install-recommends gh
           ln -sf /usr/bin/clang-20 /usr/local/bin/clang
           ln -sf /usr/bin/clang++-20 /usr/local/bin/clang++
           ln -sf /usr/bin/ld.lld-20 /usr/local/bin/ld.lld
@@ -138,6 +147,8 @@ jobs:
           cp /tmp/build/mcla /tmp/stage/mcla.bin
           cp /tmp/build/librexruntime.so /tmp/stage/
           cp /tmp/build/librexgpu-xenos.so /tmp/stage/
+          mkdir -p /tmp/stage/shaderpack
+          cp /tmp/build/shaderpack/545407F8.shaderpack /tmp/stage/shaderpack/
           for lib in libstdc++.so.6 libgcc_s.so.1; do
             [ -f "/tmp/build/$lib" ] && cp -a "/tmp/build/$lib" /tmp/stage/
           done
@@ -155,6 +166,8 @@ jobs:
           cp /tmp/stage/mcla.bin /tmp/appdir/usr/bin/mcla.bin
           cp /tmp/stage/librexruntime.so /tmp/appdir/usr/bin/
           cp /tmp/stage/librexgpu-xenos.so /tmp/appdir/usr/bin/
+          mkdir -p /tmp/appdir/shaderpack
+          cp /tmp/stage/shaderpack/545407F8.shaderpack /tmp/appdir/shaderpack/
           for lib in libstdc++.so.6 libgcc_s.so.1; do
             [ -f "/tmp/stage/$lib" ] && cp -a "/tmp/stage/$lib" /tmp/appdir/usr/bin/
           done

@@ -15,6 +15,19 @@ Add this project in RecompLauncher (or open the listing) and point setup at your
 - `MidnightClubLA-Linux-x64.tar.gz` — portable folder (launcher install)
 - `MidnightClubLA-Linux-x64.AppImage` — same build as a single file
 - `recomplauncher.json` — launcher manifest (at archive root and inside the AppImage)
+- `shaderpack/545407F8.shaderpack` — pipeline descriptions (no game data) so the
+  first drive does not compile shaders on the fly. It is rebuilt from your own
+  files at start, and the game refuses a pack from a different disc version.
+
+## Performance and picture
+
+The game draws at 720p by default, the console's own resolution. On a high-DPI
+display the original game's dithered foliage and its billboards are more visible
+when that picture is scaled up; DISPLAY › RESOLUTION in the launcher (or the
+pause menu) offers 1440p and 2160p, which sharpen the distance at a GPU cost.
+The integrated Radeon 780M in the test machine handles 720p at about 30–35 FPS
+and 1440p at about 25 FPS, so the default stays at 720p; a discrete GPU can take
+1440p. 16× anisotropic filtering is on by default.
 
 ## How updates work
 

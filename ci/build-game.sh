@@ -29,6 +29,13 @@ rm -rf "$ROOT/generated/default"
 mkdir -p "$ROOT/generated"
 cp -a "$OWN/generated/." "$ROOT/generated/"
 
+say "applying the game-source patches this Linux build needs"
+# The shader pack was written by an MSVC build, whose PipelineDescription is 60
+# bytes (68 with the hash); this compiler lays the same fields out in 58 (66).
+# Without the patch the pack's Vulkan descriptions would be rejected as
+# corrupted. See the patch for the layout and the conversion.
+git -C "$ROOT" apply "$OWN/patches/shaderpack-linux-layout.patch"
+
 say "applying the SDK patches (the lists in docs/building.md and FORK.md)"
 mapfile -t UPSTREAM < <(awk '
   /^## Linux/ {inlinux=1}
@@ -99,6 +106,13 @@ done
 for lib in /usr/lib/x86_64-linux-gnu/libstdc++.so.6 /lib/x86_64-linux-gnu/libgcc_s.so.1; do
   [ -f "$lib" ] && cp -a "$lib" "$OUT/"
 done
+
+# The pack holds no game data (fingerprints and pipeline descriptions only) and
+# saves the first-run shader compile. FindPack() looks for
+# shaderpack/<title id>.shaderpack beside the executable or up to 6 parents up.
+say "shipping the shader pack"
+mkdir -p "$OUT/shaderpack"
+cp "$ROOT/shaderpack/545407F8.shaderpack" "$OUT/shaderpack/"
 
 say "glibc floor: $(objdump -T "$OUT/mcla" | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -1)"
 say "libstdc++ floor: $(objdump -T "$OUT/mcla" | grep -o 'GLIBCXX_[0-9.]*' | sort -Vu | tail -1)"

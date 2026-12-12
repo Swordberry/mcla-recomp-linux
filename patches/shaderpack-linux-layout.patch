@@ -1,0 +1,81 @@
+diff --git a/src/shader_prepare.cpp b/src/shader_prepare.cpp
+index ec20bae..fbb43bb 100644
+--- a/src/shader_prepare.cpp
++++ b/src/shader_prepare.cpp
+@@ -944,13 +944,20 @@ struct ListSpec {
+   const char* name;
+   uint32_t magic_api;
+   uint32_t version;
++  // This build's record: the SDK's stored description as this compiler lays it out.
+   uint32_t record_size;
++  // The record size the upstream pack was written with (MSVC), if it differs. Only the
++  // Vulkan descriptions differ: PipelineDescription's mixed bitfields get a 32-bit second
++  // allocation unit under MSVC and a 16-bit one under the Itanium ABI (GCC/Clang), so the
++  // description is 60 bytes there and 58 here; the two padding bytes after offset 42 are
++  // absent here. The bits before them and the render targets after them are the same.
++  uint32_t pack_record_size;
+ };
+ constexpr ListSpec kLists[] = {
+-    {"rtv.d3d12.xpso", 0x54525844, ss::kD3D12PipelineStorageVersion, 72},   // 'DXRT'
+-    {"rov.d3d12.xpso", 0x4F525844, ss::kD3D12PipelineStorageVersion, 72},   // 'DXRO'
+-    {"fbo.vk.xpso", 0, ss::kVulkanPipelineStorageVersion, 68},              // framebuffer path
+-    {"fsi.vk.xpso", 1, ss::kVulkanPipelineStorageVersion, 68},              // interlock path
++    {"rtv.d3d12.xpso", 0x54525844, ss::kD3D12PipelineStorageVersion, 72, 72},  // 'DXRT'
++    {"rov.d3d12.xpso", 0x4F525844, ss::kD3D12PipelineStorageVersion, 72, 72},  // 'DXRO'
++    {"fbo.vk.xpso", 0, ss::kVulkanPipelineStorageVersion, 66, 68},             // framebuffer path
++    {"fsi.vk.xpso", 1, ss::kVulkanPipelineStorageVersion, 66, 68},             // interlock path
+ };
+ constexpr size_t kListCount = std::size(kLists);
+ 
+@@ -1067,7 +1074,8 @@ Pack ReadPack(const std::filesystem::path& path) {
+   bool list_seen[kListCount] = {};
+   for (uint32_t i = 0; i < list_count; ++i) {
+     need(16 + 12 + 8);
+-    // Only the lists this build knows, each once, with the SDK's header and record size.
++    // Only the lists this build knows, each once, with the SDK's header and the record size
++    // this build stores (or the one the upstream pack was written with, converted below).
+     const std::string name(reinterpret_cast<const char*>(d.data() + p),
+                            strnlen(reinterpret_cast<const char*>(d.data() + p), 16));
+     size_t spec = kListCount;
+@@ -1076,20 +1084,34 @@ Pack ReadPack(const std::filesystem::path& path) {
+     if (spec == kListCount || list_seen[spec]) throw bad();
+     list_seen[spec] = true;
+     const auto header = ListHeader(kLists[spec]);
++    const uint32_t pack_record_size = Le32(d.data() + p + 28);
+     if (std::memcmp(header.data(), d.data() + p + 16, 12) != 0 ||
+-        Le32(d.data() + p + 28) != kLists[spec].record_size) {
++        (pack_record_size != kLists[spec].record_size &&
++         pack_record_size != kLists[spec].pack_record_size)) {
+       throw bad();
+     }
+-    const uint32_t record_size = kLists[spec].record_size;
+     const uint32_t records = Le32(d.data() + p + 32);
+     p += 36;
+-    need(uint64_t(records) * record_size);
++    need(uint64_t(records) * pack_record_size);
+     PackList l;
+     l.spec = spec;
+-    for (uint32_t r = 0; r < records; ++r, p += record_size) {
+-      l.records.emplace_back(d.data() + p, d.data() + p + record_size);
+-      if (Hash(l.records.back().data() + 8, record_size - 8) != Le64(l.records.back().data()))
+-        throw bad();
++    for (uint32_t r = 0; r < records; ++r, p += pack_record_size) {
++      std::vector<uint8_t> record(d.data() + p, d.data() + p + pack_record_size);
++      if (Hash(record.data() + 8, pack_record_size - 8) != Le64(record.data())) throw bad();
++      if (pack_record_size != kLists[spec].record_size) {
++        // The upstream pack is made with MSVC: its 60-byte description has two padding bytes
++        // at 42..43 that this build's 58-byte one doesn't (the second bitfield unit is 16 bits
++        // here). Bytes 0..41 and 44..59 hold the same values. Rehash what this build will read.
++        const uint8_t* description = record.data() + 8;
++        const uint32_t description_size = kLists[spec].record_size - 8;
++        std::vector<uint8_t> converted(8 + description_size);
++        std::memcpy(converted.data() + 8, description, 42);
++        std::memcpy(converted.data() + 8 + 42, description + 44, description_size - 42);
++        const uint64_t hash = Hash(converted.data() + 8, description_size);
++        for (int i = 0; i < 8; ++i) converted[i] = uint8_t(hash >> (8 * i));
++        record = std::move(converted);
++      }
++      l.records.push_back(std::move(record));
+     }
+     pack.lists.push_back(std::move(l));
+   }
