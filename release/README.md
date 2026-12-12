@@ -47,6 +47,14 @@ The game's own settings menu and RecompLauncher's settings both edit
 2160p render scale, 16:9 or 21:9, vsync, a 30/60/120/uncapped frame cap,
 sRGB or HDTV gamma, anisotropic filtering and Xbox or PlayStation prompts.
 
+The bundled `shaderpack/` holds pipeline descriptions only (no game data); the
+game rebuilds them from your own files at start, so the first drive does not
+compile shaders on the fly. The game draws at 720p, the console's resolution.
+On a high-DPI display the original game's dithered foliage and distant
+billboards are more visible when that picture is scaled up; raise the render
+scale to 1440p to sharpen the distance. On an integrated Radeon 780M, 720p runs
+at about 30-35 FPS and 1440p at about 25 FPS, so the default stays at 720p.
+
 Saves, caches and logs stay under the game's data folder (in RecompLauncher,
 the game's own data folder; by hand, `recompdata/` beside `mcla`).
 
