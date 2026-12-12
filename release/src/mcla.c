@@ -258,18 +258,29 @@ static int walk_dir(FILE *f, uint32_t base, uint32_t sector, uint32_t dir_size,
       free(full);
     }
     if (!ok) break;
-    if (left != 0xFFFF && sp == cap) {
-      cap *= 2;
-      stack = realloc(stack, cap * sizeof(*stack));
-      if (!stack) fail("Out of memory.");
+    /* 0 means "no such entry": the root entry itself lives at offset 0, so
+       0 can never be a child. Reading it as one walks back to the root and
+       loops for ever (Midnight Club's disc does exactly that). Some writers
+       use 0xFFFF for the same thing, so treat both as empty. */
+    if (right != 0 && right != 0xFFFF) {
+      if (sp == cap) {
+        cap *= 2;
+        stack = realloc(stack, cap * sizeof(*stack));
+        if (!stack) fail("Out of memory.");
+      }
+      stack[sp++] = right;
     }
-    if (right != 0xFFFF && sp == cap) {
-      cap *= 2;
-      stack = realloc(stack, cap * sizeof(*stack));
-      if (!stack) fail("Out of memory.");
+    if (left != 0 && left != 0xFFFF) {
+      if (sp == cap) {
+        cap *= 2;
+        stack = realloc(stack, cap * sizeof(*stack));
+        if (!stack) fail("Out of memory.");
+      }
+      stack[sp++] = left;
     }
-    if (right != 0xFFFF) stack[sp++] = right;
-    if (left != 0xFFFF) stack[sp++] = left;
+    /* A damaged image could still point around in circles; stop instead of
+       filling memory. A real disc has nowhere near this many files. */
+    if (out->n > 200000) { ok = 0; break; }
   }
   free(stack);
   free(data);
